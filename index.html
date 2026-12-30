@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Печенька с предсказанием</title>
+<style>
+:root{--ink:#24332d}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100svh;overflow:hidden;
+  background:#ffffff;
+  font:17px/1.5 Georgia,"Times New Roman",serif;text-align:center;
+  user-select:none;touch-action:none;
+}
+.snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.flake{position:absolute;top:-30px;color:#a8d8f8;opacity:var(--o);font:var(--s) Arial,sans-serif;animation:fall var(--d) linear var(--delay) infinite;left:var(--x)}
+@keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(360deg)}}
+.table-label{
+  position:fixed;left:50%;top:14%;translate:-50% -50%;z-index:1;
+  width:min(90%,600px);margin:0;pointer-events:none;
+  font-size:clamp(26px,5vw,42px);font-weight:normal;letter-spacing:.03em;
+  color:#d0d7de;transition:opacity .4s ease;
+}
+#table{position:fixed;inset:0;z-index:2;overflow:hidden}
+.paper{
+  position:fixed;z-index:1;min-height:46px;display:grid;place-items:center;padding:11px 28px;
+  color:var(--ink);background:linear-gradient(100deg,#fffdf4,#f6edda);
+  border:1px solid #e6d9bb;font-size:15px;line-height:1.25;
+  box-shadow:0 4px 14px #00000018;pointer-events:none;border-radius:2px;
+  transition:opacity .45s ease, transform .5s cubic-bezier(.2,1.4,.4,1);
+}
+.crumb{
+  position:absolute;left:0;top:0;z-index:2;width:7px;height:6px;border-radius:2px;
+  background:linear-gradient(135deg,#ffdc9a,#c87836);box-shadow:0 2px 3px #00000025;
+  pointer-events:none;will-change:transform;
+}
+.table-cookie{
+  position:absolute;left:0;top:0;z-index:4;width:320px;height:220px;
+  transform-origin:160px 110px;will-change:transform;pointer-events:none;
+  filter:drop-shadow(0 8px 8px #00000022);
+}
+.table-cookie.hero{z-index:6;filter:drop-shadow(0 16px 18px #00000030)}
+.table-cookie svg{width:100%;height:100%;overflow:visible;display:block}
+.hud-bottom{
+  position:fixed;bottom:max(20px,3.5vh);left:50%;translate:-50%;z-index:10;
+  display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;
+}
+.btn-pill{
+  pointer-events:auto;border:1px solid #d5dde5;background:#ffffffeb;backdrop-filter:blur(6px);
+  color:#3a4652;padding:10px 20px;border-radius:30px;font:14px Georgia,serif;cursor:pointer;
+  box-shadow:0 4px 14px #00000012;transition:background .2s,transform .2s,opacity .3s;
+}
+.btn-pill:hover{background:#f3f6f9}
+.btn-pill:active{transform:scale(.96)}
+#again{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+
+<div class="snow" id="snow" aria-hidden="true"></div>
+<h1 class="table-label" id="tableLabel">Выбери печеньку</h1>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="golden" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffdc9a"/><stop offset=".42" stop-color="#e9a653"/><stop offset="1" stop-color="#b96d30"/>
+    </linearGradient>
+    <g id="whole" transform="translate(19, 0)">
+      <path d="M91 39 C65 57 57 91 69 121 C81 151 109 170 142 169 C174 169 201 149 214 121 C227 92 218 57 192 39 C178 29 166 43 157 67 C151 84 147 105 141 105 C135 105 130 84 124 67 C116 43 104 29 91 39Z" fill="url(#golden)" stroke="#b86e32" stroke-width="5"/>
+      <path d="M91 39 C65 57 57 91 69 121 C81 151 109 170 142 169 C174 169 201 149 214 121 C227 92 218 57 192 39" fill="none" stroke="#ffe0a0" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+      <path d="M101 51 C82 68 78 94 87 119 C98 144 121 154 143 154 C167 154 188 139 197 116" fill="none" stroke="#fff0c8" stroke-width="8" opacity=".24" stroke-linecap="round"/>
+      <ellipse cx="104" cy="72" rx="5" ry="10" fill="#fff0c5" opacity=".55" transform="rotate(-25 104 72)"/>
+      <ellipse cx="182" cy="73" rx="4" ry="8" fill="#fff0c5" opacity=".35" transform="rotate(25 182 73)"/>
+    </g>
+    <clipPath id="cl"><polygon points="0,0 161.8,0 161.8,70 152.8,100 166.8,125 154.8,145 160.8,165 160.8,220 0,220"/></clipPath>
+    <clipPath id="cr"><polygon points="320,0 160.2,0 160.2,70 151.2,100 165.2,125 153.2,145 159.2,165 159.2,220 320,220"/></clipPath>
+  </defs>
+</svg>
+
+<div id="table"></div>
+
+<footer class="hud-bottom">
+  <button class="btn-pill" id="tiltBtn" type="button">Включить наклон телефона</button>
+  <button class="btn-pill" id="again" type="button">Выбрать другую печеньку ↻</button>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/poly-decomp@0.3.0/build/decomp.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+
+<script>
+const S = {
+  paperTop: 52,
+  paperWidth: 64,
+  paperTilt: 0,
+  turn: 18,
+  distance: 98,
+  time: 0.85
+};
+
+const LIST = [
+  "Скоро тебя ждёт приятная неожиданность.",
+  "Идея, которую ты откладываешь, окажется удачной.",
+  "Кто-то вспоминает тебя с улыбкой.",
+  "В новом году ты удивишь самого себя.",
+  "Маленький шаг сегодня приведёт к большой радости.",
+  "Тебя ждёт дорога, о которой захочется рассказывать.",
+  "Деньги найдутся там, где не ждёшь.",
+  "Вечер с близкими подарит лучшее воспоминание месяца.",
+  "Твоё желание ближе, чем кажется.",
+  "Сегодня можно взять второе печенье."
+];
+
+const $ = id => document.getElementById(id);
+
+const snow = $("snow");
+for (let i = 0; i < 42; i++) {
+  const el = document.createElement("span");
+  el.className = "flake";
+  const star = Math.random() < 0.2;
+  el.textContent = star ? (Math.random() < 0.5 ? "✳" : "❄") : "●";
+  el.style.setProperty("--x", Math.random() * 100 + "%");
+  el.style.setProperty("--s", (star ? 9 + Math.random() * 8 : 3 + Math.random() * 5) + "px");
+  el.style.setProperty("--o", (0.35 + Math.random() * 0.45).toFixed(2));
+  el.style.setProperty("--d", (10 + Math.random() * 17) + "s");
+  el.style.setProperty("--delay", (-Math.random() * 25) + "s");
+  el.style.setProperty("--drift", (-45 + Math.random() * 90) + "px");
+  snow.appendChild(el);
+}
+</script>
+
+<script src="table.js"></script>
+</body>
+</html>
